@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="description" content="Portföy Takip PWA - Emtia, Hisse Senedi, Döviz manuel giriş ile grafikli takip">
+  <title>Portföy Takip</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>📊 Portföy Takip</h1>
+      <button class="btn-add" onclick="openModal()">+ Ekle</button>
+    </header>
+
+    <div class="summary-cards">
+      <div class="card total-value">
+        <span class="card-label">Toplam Değer</span>
+        <span class="card-value" id="totalValue">₺0.00</span>
+      </div>
+      <div class="card total-profit">
+        <span class="card-label">Toplam Kâr/Zarar</span>
+        <span class="card-value" id="totalProfit" class="profit">₺0.00</span>
+      </div>
+      <div class="card total-profit-pct">
+        <span class="card-label">Kâr/Zarar %</span>
+        <span class="card-value" id="totalProfitPct" class="profit">%0.00</span>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <canvas id="portfolioChart"></canvas>
+    </div>
+
+    <div class="asset-types">
+      <button class="type-btn active" data-type="all" onclick="filterType('all')">Tümü</button>
+      <button class="type-btn" data-type="commodity" onclick="filterType('commodity')">Emtia</button>
+      <button class="type-btn" data-type="stock" onclick="filterType('stock')">Hisse</button>
+      <button class="type-btn" data-type="currency" onclick="filterType('currency')">Döviz</button>
+      <button class="type-btn" data-type="crypto" onclick="filterType('crypto')">Kripto</button>
+    </div>
+
+    <div class="list-container" id="assetList"></div>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h2 id="modalTitle">Varlık Ekle</h2>
+      <form id="assetForm">
+        <input type="hidden" id="assetId">
+        <div class="form-group">
+          <label>Tür</label>
+          <select id="assetType" required onchange="updateFields()">
+            <option value="commodity">Emtia (Altın, Gümüş, Petrol...)</option>
+            <option value="stock">Hisse Senedi</option>
+            <option value="currency">Döviz (USD, EUR...)</option>
+            <option value="crypto">Kripto Para</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Sembol / Ad</label>
+          <input type="text" id="assetSymbol" placeholder="Örn: GOLD, AAPL, USD, BTC" required>
+        </div>
+        <div class="form-group">
+          <label>Görünen Ad</label>
+          <input type="text" id="assetName" placeholder="Örn: Altın, Apple, Dolar, Bitcoin" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Adet / Miktar</label>
+            <input type="number" id="assetQuantity" step="0.0001" min="0" placeholder="0" required>
+          </div>
+          <div class="form-group">
+            <label>Alış Fiyatı (₺)</label>
+            <input type="number" id="assetBuyPrice" step="0.01" min="0" placeholder="0.00" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Güncel Fiyat (₺)</label>
+            <input type="number" id="assetCurrentPrice" step="0.01" min="0" placeholder="0.00" required>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" onclick="closeModal()">İptal</button>
+          <button type="submit" class="btn-save">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(console.error);
+    }
+  </script>
+</body>
+</html>

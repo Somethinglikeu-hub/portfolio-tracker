@@ -1,71 +1,56 @@
-const CACHE_NAME = 'portfolio-tracker-v1';
+const CACHE_NAME = 'portfolio-tracker-v2';
+const CHART_URL = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
 const ASSETS = [
-  '/',
-  '/index.html',
-  '/styles.css',
-  '/app.js',
-  '/manifest.json',
-  '/favicon.svg',
-  'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'
+  './', './index.html', './styles.css', './app.js', './manifest.json',
+  './favicon.svg', './icon-192.png', './icon-512.png'
 ];
 
-// Install - cache assets
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(ASSETS.map(path => new Request(path, { cache: 'reload' })));
+    // A CDN outage must not block installation of the local app.
+    await cache.add(CHART_URL).catch(() => {});
+    await self.skipWaiting();
+  })());
 });
 
-// Activate - clean old caches
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter(key => key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(key => /^portfolio-tracker-v\d+$/.test(key) && key !== CACHE_NAME)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-// Fetch - network first, fallback to cache
-self.addEventListener('fetch', (event) => {
-  // Skip non-GET requests
-  if (event.request.method !== 'GET') return;
-  
-  // Skip cross-origin requests (like Chart.js CDN) unless we handle them
-  const url = new URL(event.request.url);
-  if (url.origin !== location.origin && !url.hostname.includes('jsdelivr.net')) {
-    return;
-  }
-  
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // Cache successful responses
-        if (response.ok) {
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
-        }
-        return response;
-      })
-      .catch(() => {
-        // Fallback to cache
-        return caches.match(event.request)
-          .then((cached) => {
-            if (cached) return cached;
-            // Fallback for navigation requests
-            if (event.request.mode === 'navigate') {
-              return caches.match('/index.html');
-            }
-            return new Response('Offline', { status: 503 });
-          });
-      })
-  );
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const isChart = request.url === CHART_URL;
+  if (!isChart && !request.url.startsWith(self.registration.scope)) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME).catch(() => null);
+    // The Chart.js URL pins its version. Reuse it on every launch.
+    if (isChart && cache) {
+      const chart = await cache.match(request);
+      if (chart) return chart;
+    }
+    try {
+      const response = await fetch(request);
+      if (isChart && cache && response.ok) {
+        await cache.put(request, response.clone()).catch(() => {});
+      }
+      return response;
+    } catch {
+      const fallback = request.mode === 'navigate' ? './index.html' : request;
+      return (await cache?.match(fallback, { ignoreSearch: true })) ||
+        new Response('Offline', { status: 503 });
+    }
+  })());
 });
 
 // Handle messages from client

@@ -2,12 +2,12 @@
   "name": "Portföy Takip",
   "short_name": "Portföy",
   "description": "Emtia, Hisse, Döviz ve Kripto portföy takibi - Manuel giriş ile grafikli analiz",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#0f0f1a",
   "theme_color": "#1a1a2e",
   "orientation": "portrait-primary",
-  "scope": "/",
+  "scope": "./",
   "lang": "tr",
   "icons": [
     {
@@ -29,7 +29,7 @@
       "name": "Varlık Ekle",
       "short_name": "Ekle",
       "description": "Yeni varlık ekle",
-      "url": "/?action=add",
+      "url": "./?action=add",
       "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
     }
   ]

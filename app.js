@@ -18,8 +18,19 @@ const TYPE_CONFIG = {
 document.addEventListener('DOMContentLoaded', () => {
   loadAssets();
   render();
-  initChart();
   setupInstallPrompt();
+  if (typeof Chart === 'function') {
+    initChart();
+    updateChart();
+  } else {
+    document.querySelector('.chart-container').hidden = true;
+  }
+  if (new URLSearchParams(location.search).get('action') === 'add') {
+    openModal();
+    const url = new URL(location.href);
+    url.searchParams.delete('action');
+    history.replaceState(history.state, '', url);
+  }
 });
 
 // Storage
@@ -298,20 +309,22 @@ function updateChart() {
 }
 
 // Helpers
+const currencyFormatter = new Intl.NumberFormat('tr-TR', {
+  style: 'currency',
+  currency: 'TRY',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
+const quantityFormatter = new Intl.NumberFormat('tr-TR', {
+  maximumFractionDigits: 4
+});
+
 function formatCurrency(val) {
-  return new Intl.NumberFormat('tr-TR', {
-    style: 'currency',
-    currency: 'TRY',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(val);
+  return currencyFormatter.format(val);
 }
 
 function formatNumber(val) {
-  return new Intl.NumberFormat('tr-TR', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 4
-  }).format(val);
+  return quantityFormatter.format(val);
 }
 
 function escapeHtml(str) {
